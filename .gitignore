@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+.idea/
+data/rus_news.csv
+data/rus_news_clean.csv

@@ -14,18 +14,18 @@ FEAT_DIR = "features"
 ASSETS_DIR = "report_assets"
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
+TEST_SUBSET = 2000  # должно совпадать с build_embeddings.py
+
 X_train = normalize(np.load(os.path.join(FEAT_DIR, "train_embeddings.npy")))
 y_train = np.load(os.path.join(FEAT_DIR, "train_labels.npy"))
 X_test = normalize(np.load(os.path.join(FEAT_DIR, "test_embeddings.npy")))
 y_test = np.load(os.path.join(FEAT_DIR, "test_labels.npy"))
 
-# Загружаем тексты test (те же, что кодировались)
 df = pd.read_csv("data/rus_news_clean.csv")
 test_df = df[df["split"] == "test"].copy()
 
-# ВАЖНО: train_size=300 (а не test_size=300!), как в build_embeddings.py
 test_df, _ = train_test_split(
-    test_df, train_size=300, stratify=test_df["labels"], random_state=42
+    test_df, train_size=TEST_SUBSET, stratify=test_df["labels"], random_state=42
 )
 test_df = test_df.reset_index(drop=True)
 

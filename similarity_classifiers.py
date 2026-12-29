@@ -23,7 +23,6 @@ FEAT_DIR = "features"
 ASSETS_DIR = "report_assets"
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
-# ---------- Загрузка эмбеддингов ----------
 X_train = np.load(os.path.join(FEAT_DIR, "train_embeddings.npy"))
 y_train = np.load(os.path.join(FEAT_DIR, "train_labels.npy"))
 X_test = np.load(os.path.join(FEAT_DIR, "test_embeddings.npy"))
@@ -32,7 +31,6 @@ y_test = np.load(os.path.join(FEAT_DIR, "test_labels.npy"))
 print(f"Train: {X_train.shape}, Test: {X_test.shape}")
 print(f"Классы: {np.unique(y_train)}")
 
-# L2-нормализация
 X_train = normalize(X_train)
 X_test = normalize(X_test)
 
@@ -46,7 +44,6 @@ def evaluate(y_true, y_pred):
     }
 
 
-# ---------- 1. Центроиды классов ----------
 def centroid_predict(X_tr, y_tr, X_te):
     classes = np.unique(y_tr)
     centroids = np.stack([X_tr[y_tr == c].mean(axis=0) for c in classes])
@@ -59,7 +56,6 @@ res_centroid = evaluate(y_test, pred_centroid)
 print("\n=== Центроиды ===")
 print(res_centroid)
 
-# ---------- 2. kNN: влияние k ----------
 k_values = [1, 3, 5, 7, 11, 15, 21, 31]
 knn_results = []
 for k in k_values:
@@ -71,7 +67,6 @@ for k in k_values:
     knn_results.append(r)
     print(f"kNN k={k:2d}: acc={r['accuracy']:.4f}, f1={r['f1_macro']:.4f}")
 
-# ---------- 3. Влияние размерности ----------
 dims = [32, 64, 128, 256, 512, 1024]
 dim_results = []
 
@@ -79,11 +74,9 @@ for d in dims:
     X_tr_d = normalize(X_train[:, :d])
     X_te_d = normalize(X_test[:, :d])
 
-    # Центроиды
     pred_c = centroid_predict(X_tr_d, y_train, X_te_d)
     r_c = evaluate(y_test, pred_c)
 
-    # kNN (оптимальное k из предыдущего шага)
     best_k = max(knn_results, key=lambda x: x["f1_macro"])["k"]
     knn = KNeighborsClassifier(n_neighbors=best_k, metric="cosine", n_jobs=-1)
     knn.fit(X_tr_d, y_train)
@@ -99,7 +92,6 @@ for d in dims:
     })
     print(f"dim={d:4d}: centroid f1={r_c['f1_macro']:.4f}, kNN(k={best_k}) f1={r_k['f1_macro']:.4f}")
 
-# ---------- 4. Логистическая регрессия ----------
 print("\nОбучаем LogisticRegression...")
 lr = LogisticRegression(max_iter=2000, C=1.0)
 lr.fit(X_train, y_train)
@@ -107,7 +99,6 @@ pred_lr = lr.predict(X_test)
 res_lr = evaluate(y_test, pred_lr)
 print("LR:", res_lr)
 
-# ---------- Сохранение результатов ----------
 summary = {
     "centroid": res_centroid,
     "knn_by_k": knn_results,
@@ -117,7 +108,6 @@ summary = {
 with open(os.path.join(ASSETS_DIR, "similarity_results.json"), "w", encoding="utf-8") as f:
     json.dump(summary, f, ensure_ascii=False, indent=2)
 
-# ---------- Графики ----------
 plt.figure(figsize=(8, 5))
 plt.plot([r["k"] for r in knn_results], [r["accuracy"] for r in knn_results], marker="o", label="Accuracy")
 plt.plot([r["k"] for r in knn_results], [r["f1_macro"] for r in knn_results], marker="s", label="F1 macro")

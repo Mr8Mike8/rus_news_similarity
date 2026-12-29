@@ -1,6 +1,6 @@
 """
 Подготовка данных и расчёт эмбеддингов Qwen3-Embedding-0.6B через transformers.
-Тексты обрезаются до 96 токенов. CPU-режим, bfloat16.
+GPU-режим (CUDA), bfloat16, max_length=256.
 """
 
 import os
@@ -15,13 +15,14 @@ DATA_PATH = "data/rus_news.csv"
 FEAT_DIR = "features"
 os.makedirs(FEAT_DIR, exist_ok=True)
 
-TRAIN_SUBSET = 1200
-TEST_SUBSET = 300
-MAX_LENGTH = 96
-BATCH_SIZE = 2
+TRAIN_SUBSET = 8000
+TEST_SUBSET = 2000
+MAX_LENGTH = 256
+BATCH_SIZE = 32
 
-device = torch.device("cpu")
-print(f"Устройство: {device}, потоков: {torch.get_num_threads()}")
+assert torch.cuda.is_available(), "CUDA недоступна! Проверь установку PyTorch с CUDA."
+device = torch.device("cuda")
+print(f"Устройство: {device} ({torch.cuda.get_device_name(0)})")
 
 df = pd.read_csv(DATA_PATH)
 df = df.drop_duplicates(subset=["news"]).reset_index(drop=True)
@@ -77,11 +78,11 @@ def encode(texts, batch_size=BATCH_SIZE):
         emb = torch.nn.functional.normalize(emb, p=2, dim=1)
         all_embs.append(emb.cpu().float().numpy())
 
-        if (i // batch_size) % 25 == 0:
+        if (i // batch_size) % 10 == 0:
             done = i + len(batch)
             elapsed = time.time() - t0
             speed = done / elapsed if elapsed > 0 else 0
-            print(f"  {done}/{n} ({speed:.2f} текстов/с)")
+            print(f"  {done}/{n} ({speed:.1f} текстов/с)")
 
     return np.vstack(all_embs)
 
